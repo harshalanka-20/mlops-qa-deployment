@@ -1,0 +1,40 @@
+services:
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile.backend
+      args:
+        INSTALL_LOCAL: "${INSTALL_LOCAL:-0}"
+    environment:
+      QA_MODE: "${QA_MODE:-fixture}"
+      QA_MODEL: "${QA_MODEL:-deepset/bert-base-uncased-squad2}"
+      QA_API_MODEL: "${QA_API_MODEL:-deepset/bert-base-uncased-squad2}"
+      QA_DEVICE: "${QA_DEVICE:-cpu}"
+      HF_TOKEN: "${HF_TOKEN:-}"
+    ports:
+      - "127.0.0.1:${BACKEND_PORT:-9044}:9044"
+    volumes:
+      - model-cache:/home/qauser/.cache
+    healthcheck:
+      test: ["CMD","python","-c","import urllib.request; urllib.request.urlopen('http://127.0.0.1:9044/health',timeout=3).close()"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+    restart: unless-stopped
+  frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile.frontend
+    environment:
+      BACKEND_URL: http://backend:9044
+      FRONTEND_HOST: 0.0.0.0
+      FRONTEND_PORT: "7044"
+    ports:
+      - "127.0.0.1:${FRONTEND_PORT:-7044}:7044"
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped
+volumes:
+  model-cache:

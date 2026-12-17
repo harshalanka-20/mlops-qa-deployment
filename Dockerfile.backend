@@ -1,0 +1,11 @@
+FROM python:3.11-slim
+WORKDIR /app
+ENV PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1
+COPY requirements.txt requirements-api.txt requirements-local.txt ./
+ARG INSTALL_LOCAL=0
+RUN pip install -r requirements-api.txt && if [ "$INSTALL_LOCAL" = "1" ]; then pip install torch --index-url https://download.pytorch.org/whl/cpu && pip install -r requirements-local.txt; fi
+COPY backend ./backend
+RUN useradd --create-home qauser && mkdir -p /home/qauser/.cache && chown -R qauser:qauser /home/qauser/.cache
+USER qauser
+EXPOSE 9044
+CMD ["python","-m","uvicorn","backend.main:app","--host","0.0.0.0","--port","9044"]
