@@ -49,7 +49,7 @@ jobs:
       - name: Verify backend and frontend
         run: |
           python -m scripts.smoke_test --mode fixture
-          curl --fail --silent --show-error --retry 20 --retry-delay 2 --retry-connrefused --max-time 10 http://127.0.0.1:7044/ > /dev/null
+          curl --fail --silent --show-error --retry 20 --retry-delay 2 --retry-connrefused --retry-all-errors --max-time 10 http://127.0.0.1:7044/ > /dev/null
           docker compose exec -T frontend python -c 'from frontend.app import ask; from backend.fixtures import EXAMPLES; c,q,expected=EXAMPLES[0]; answer,info=ask(c,q); assert answer==expected, (answer,info); print(answer,info)'
       - name: Inspect service logs
         if: always()
